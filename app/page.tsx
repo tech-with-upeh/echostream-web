@@ -72,11 +72,14 @@ export default function Home() {
   const [activeTestimonial, setActiveTestimonial] = useState<number | null>(
     null,
   );
+  const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [audioInfo, setAudioInfo] = useState(
     testimonials.map(() => ({ duration: 0, waveform: FALLBACK_WAVEFORM })),
   );
+  const [streamVideoPlaying, setStreamVideoPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const streamVideoRef = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
     const audio = new Audio();
@@ -88,6 +91,7 @@ export default function Home() {
     const handleEnded = () => {
       setCurrentTime(0);
       setActiveTestimonial(null);
+      setIsPlaying(false);
       audio.currentTime = 0;
     };
 
@@ -161,11 +165,13 @@ export default function Home() {
 
     if (activeTestimonial === index && !audio.paused) {
       audio.pause();
+      setIsPlaying(false);
       return;
     }
 
     if (activeTestimonial !== index) {
       audio.pause();
+      setIsPlaying(false);
       audio.src = testimonials[index].audio;
       audio.load();
       audio.currentTime = 0;
@@ -175,9 +181,27 @@ export default function Home() {
 
     try {
       await audio.play();
+      setIsPlaying(true);
     } catch {
       setActiveTestimonial(null);
+      setIsPlaying(false);
     }
+  };
+
+  const toggleStreamVideo = async () => {
+    const video = streamVideoRef.current;
+    if (!video) return;
+
+    if (video.paused) {
+      try {
+        await video.play();
+      } catch {
+        setStreamVideoPlaying(false);
+      }
+      return;
+    }
+
+    video.pause();
   };
 
   return (
@@ -336,17 +360,29 @@ export default function Home() {
           </div>
           <div className="stream-video-wrap">
             <div className="stream-video">
-              <img
-                src="/streamer.jpg"
-                alt="Streamer speaking into a microphone while wearing a headset"
+              <video
+                ref={streamVideoRef}
+                className="stream-video-media"
+                src="/streamer.mp4"
+                poster="/streamer-poster.jpg"
+                preload="metadata"
+                playsInline
+                loop
+                aria-label="Gamer streaming from a multi-monitor setup"
+                onPlay={() => setStreamVideoPlaying(true)}
+                onPause={() => setStreamVideoPlaying(false)}
               />
               <div className="stream-video-overlay" />
               <button
                 className="stream-play"
                 type="button"
-                aria-label="Play EchoStream introduction"
+                aria-label={`${streamVideoPlaying ? "Pause" : "Play"} EchoStream introduction`}
+                onClick={toggleStreamVideo}
               >
-                <IonIcon icon={play} aria-hidden="true" />
+                <IonIcon
+                  icon={streamVideoPlaying ? pause : play}
+                  aria-hidden="true"
+                />
               </button>
             </div>
             <div className="stream-video-footer">
@@ -391,6 +427,7 @@ export default function Home() {
         <div className="testimonials-inner">
           {testimonials.map((testimonial, index) => {
             const isActive = activeTestimonial === index;
+            const isVibrating = isActive && isPlaying;
             const duration = audioInfo[index]?.duration ?? 0;
             const waveform = audioInfo[index]?.waveform ?? FALLBACK_WAVEFORM;
             const progress =
@@ -414,7 +451,10 @@ export default function Home() {
                       aria-hidden="true"
                     />
                   </button>
-                  <div className="testimonial-waveform" aria-hidden="true">
+                  <div
+                    className={`testimonial-waveform${isVibrating ? " is-vibrating" : ""}`}
+                    aria-hidden="true"
+                  >
                     {waveform.map((height, barIndex) => {
                       const played =
                         isActive &&
@@ -423,7 +463,10 @@ export default function Home() {
                         <span
                           key={`${testimonial.name}-${barIndex}`}
                           className={played ? "is-played" : ""}
-                          style={{ height: `${height}%` }}
+                          style={{
+                            height: `${height}%`,
+                            animationDelay: `${(barIndex * 37) % 420}ms`,
+                          }}
                         />
                       );
                     })}
