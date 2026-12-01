@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { IonIcon } from "@ionic/react";
 import { arrowBackOutline, logOutOutline, mailOutline } from "ionicons/icons";
-import { ApiError, apiFetch, clearSessionData, getCurrentUser, CurrentUser } from "@/lib/api";
+import { ApiError, apiFetch, clearSessionData, getCurrentUser, logout, resetPassword, CurrentUser } from "@/lib/api";
 import "./personal-info.css";
 
 function decodeEmail(token: string) {
@@ -55,10 +55,12 @@ export default function PersonalInfoPage() {
       const email = token ? decodeEmail(token) || user.email : user.email;
       const path = token ? "/reset-password" : "/reset-pass-code";
       const body = token ? { email, token, password } : { email, token: code.trim(), password };
-      const result = await apiFetch<{ status: string; message: string; access_token?: string; refresh_token?: string; token_type?: string }>(path, { method: "POST", body: JSON.stringify(body) });
-      if (result.access_token) localStorage.setItem("echostream_access_token", result.access_token);
-      if (result.refresh_token) localStorage.setItem("echostream_refresh_token", result.refresh_token);
-      if (result.token_type) localStorage.setItem("echostream_token_type", result.token_type);
+      await resetPassword({
+        mode: path === "/reset-password" ? "link" : "code",
+        email,
+        token: body.token,
+        password,
+      });
       setPassword(""); setConfirmPassword(""); setCode(""); setToken("");
       setMessage("Your password has been changed successfully.");
       window.history.replaceState({}, "", "/dashboard/personal-info");
@@ -67,9 +69,9 @@ export default function PersonalInfoPage() {
   }
 
   async function handleLogout() {
-    const accessToken = localStorage.getItem("echostream_access_token");
-    try { if (accessToken) await apiFetch("/logout", { method: "POST", headers: { Authorization: `Bearer ${accessToken}` } }); } catch {}
-    localStorage.removeItem("echostream_access_token"); localStorage.removeItem("echostream_refresh_token"); localStorage.removeItem("echostream_token_type"); clearSessionData(); router.replace("/login");
+    try { await logout(); } catch {}
+    clearSessionData();
+    router.replace("/login");
   }
 
   if (loading) return <main className="personal-info-page"><div className="personal-info-card">Loading...</div></main>;

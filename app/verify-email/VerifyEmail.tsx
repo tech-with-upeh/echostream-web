@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ApiError, apiFetch } from "@/lib/api";
+import { ApiError, verifyEmailToken } from "@/lib/api";
 
 export default function VerifyEmailComponent() {
   const router = useRouter();
@@ -30,31 +30,7 @@ export default function VerifyEmailComponent() {
     setLoading(true);
 
     try {
-      const response = await apiFetch<{
-        status: string;
-        message: string;
-        access_token?: string;
-        refresh_token?: string;
-      }>(
-        `/verify-email?token=${encodeURIComponent(token)}`,
-        {
-          method: "GET",
-        }
-      );
-
-      if (response.status !== "success") {
-        setError(response.message || "Unable to verify your email.");
-        return;
-      }
-
-      // Store the newly issued session tokens.
-      if (response.access_token) {
-        sessionStorage.setItem("access_token", response.access_token);
-      }
-
-      if (response.refresh_token) {
-        sessionStorage.setItem("refresh_token", response.refresh_token);
-      }
+      await verifyEmailToken(token);
 
       setSuccess(
         "Your email has been verified successfully. Redirecting..."

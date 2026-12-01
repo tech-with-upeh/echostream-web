@@ -136,13 +136,6 @@ export default function DashboardPage() {
   );
   useEffect(() => {
     let mounted = true;
-    const accessToken = localStorage.getItem("echostream_access_token");
-    if (!accessToken) {
-      setSubscriptionLoading(false);
-      return () => {
-        mounted = false;
-      };
-    }
     async function loadDashboard() {
       try {
         const freshUser = await getCurrentUser();

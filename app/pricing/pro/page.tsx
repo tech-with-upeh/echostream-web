@@ -4,6 +4,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { IonIcon } from "@ionic/react";
 import { arrowBackOutline, arrowForward, checkmark } from "ionicons/icons";
+import { formatUsd } from "@/lib/money";
+import { PLAN_PRICING } from "@/lib/pricing";
 import "../pricing.css";
 
 const FEATURES = [
@@ -26,7 +28,7 @@ export default function ProPlanPage() {
         <div className="plan-details-card pricing-card">
           <p className="plan-details-label">ECHOSTREAM PREMIUM</p>
           <h1>Pro</h1>
-          <div className="pricing-price"><strong>$19.99</strong><span>/mo</span></div>
+          <div className="pricing-price"><strong>{formatUsd(PLAN_PRICING.pro.month)}</strong><span>/mo</span></div>
           <p className="pricing-description">Uncompromised power for studios and enterprise-scale workflows.</p>
           <div className="pricing-divider" />
           <h2>Everything in Essential, and more</h2>

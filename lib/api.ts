@@ -19,6 +19,7 @@ export type CurrentUser = {
   subscription_status: string;
   trial_ends_at: string | null;
   subscription_ends_at: string | null;
+  tt_image?: string | null;
 };
 export type PaymentMethodDetails = {
   method: string | null;
@@ -137,11 +138,13 @@ export type PaymentHistoryItem = {
   reference: string;
   plan: string;
   interval: string | null;
-  amount: number | null;
+  amount_minor: number | null;
   currency: string;
+  usd_anchor_minor: number | null;
+  refunded_amount_minor: number | null;
+  refunded_at: string | null;
+  revoked_at: string | null;
   status: string;
-  channel: string | null;
-  payment_method: string | null;
   event: string;
   paid_at: string | null;
   created_at: string;
@@ -163,8 +166,11 @@ export type PaymentReceiptResponse = {
     interval: string | null;
     billing_type: string;
     method: string | null;
-    amount: number | null;
+    amount_minor: number | null;
     currency: string;
+    usd_anchor_minor: number | null;
+    refunded_amount_minor: number | null;
+    refunded_at: string | null;
     status: string;
     paid_at: string | null;
   };
@@ -174,10 +180,6 @@ export type PaymentReceiptResponse = {
 
 const SESSION_USER_KEY = "echostream_session_user";
 const SESSION_SUBSCRIPTION_KEY = "echostream_session_subscription";
-const ACCESS_TOKEN_KEY = "echostream_access_token";
-const REFRESH_TOKEN_KEY = "echostream_refresh_token";
-const TOKEN_TYPE_KEY = "echostream_token_type";
-
 export class ApiError extends Error {
   status: number;
   constructor(message: string, status: number) {
@@ -187,17 +189,49 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
+/** Default budget for ordinary reads and writes. */
+const DEFAULT_TIMEOUT_MS = 20_000;
+
+export type ApiRequestOptions = RequestInit & {
+  /** Total budget for connect + headers + body. Defaults to 20s. */
+  timeoutMs?: number;
+};
+
+export async function apiFetch<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   if (!BACKEND_URL) throw new Error("EchoStream backend URL is not configured.");
+
+  const { timeoutMs = DEFAULT_TIMEOUT_MS, ...init } = options;
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+
+  const callerSignal = init.signal ?? undefined;
+  const forwardAbort = () => controller.abort();
+  callerSignal?.addEventListener?.("abort", forwardAbort);
+
+  // `/api/...` is the same-origin BFF (cookies); everything else is the API.
+  const url = path.startsWith("/api/") ? path : `${BACKEND_URL}${path}`;
+
   let response: Response;
   try {
-    response = await fetch(`${BACKEND_URL}${path}`, {
-      ...options,
-      headers: { "Content-Type": "application/json", ...options.headers },
+    response = await fetch(url, {
+      ...init,
+      signal: controller.signal,
+      headers: { "Content-Type": "application/json", ...init.headers },
     });
   } catch {
+    if (timedOut) {
+      throw new ApiError("The request timed out. Please try again.", 0);
+    }
     throw new Error("Unable to connect to EchoStream. Please try again.");
+  } finally {
+    clearTimeout(timer);
+    callerSignal?.removeEventListener?.("abort", forwardAbort);
   }
+
   const contentType = response.headers.get("content-type") ?? "";
   const data = contentType.includes("application/json") ? await response.json() : null;
   if (!response.ok) {
@@ -207,56 +241,35 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
   return data as T;
 }
 
-let refreshPromise: Promise<string> | null = null;
-
-async function refreshAccessToken(): Promise<string> {
-  const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
-  if (!refreshToken) throw new ApiError("Authentication required.", 401);
-  if (!refreshPromise) {
-    refreshPromise = apiFetch<LoginResponse>("/refresh", {
-      method: "POST",
-      body: JSON.stringify({ refresh_token: refreshToken }),
-    })
-      .then((tokens) => {
-        localStorage.setItem(ACCESS_TOKEN_KEY, tokens.access_token);
-        localStorage.setItem(REFRESH_TOKEN_KEY, tokens.refresh_token);
-        localStorage.setItem(TOKEN_TYPE_KEY, tokens.token_type);
-        return tokens.access_token;
-      })
-      .finally(() => { refreshPromise = null; });
-  }
-  return refreshPromise;
-}
-
-function clearAuthentication() {
+/**
+ * Authenticated calls go through the same-origin BFF, which attaches the
+ * httpOnly access cookie and refreshes it transparently on 401.
+ */
+async function authenticatedFetch<T>(path: string, options: ApiRequestOptions = {}) {
   try {
-    localStorage.removeItem(ACCESS_TOKEN_KEY);
-    localStorage.removeItem(REFRESH_TOKEN_KEY);
-    localStorage.removeItem(TOKEN_TYPE_KEY);
-    clearSessionData();
-  } catch {}
-}
-
-async function authenticatedFetch<T>(path: string, options: RequestInit = {}) {
-  let accessToken = localStorage.getItem(ACCESS_TOKEN_KEY);
-  if (!accessToken) throw new ApiError("Authentication required.", 401);
-  const request = () => apiFetch<T>(path, {
-    ...options,
-    headers: { Authorization: `Bearer ${accessToken}`, ...options.headers },
-  });
-  try {
-    return await request();
+    return await apiFetch<T>(`/api/proxy${path}`, {
+      ...options,
+      credentials: "same-origin",
+    });
   } catch (error) {
-    if (!(error instanceof ApiError) || error.status !== 401) throw error;
-    try {
-      accessToken = await refreshAccessToken();
-      return await request();
-    } catch (refreshError) {
-      clearAuthentication();
+    if (error instanceof ApiError && error.status === 401) {
+      clearSessionData();
       if (typeof window !== "undefined") window.location.href = "/login";
-      if (refreshError instanceof ApiError) throw refreshError;
-      throw new ApiError("Your session has expired. Please log in again.", 401);
     }
+    throw error;
+  }
+}
+
+async function authFetch<T>(path: string, body?: unknown): Promise<T> {
+  try {
+    return await apiFetch<T>(path, {
+      method: "POST",
+      credentials: "same-origin",
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    throw new ApiError("Unable to reach EchoStream. Please try again.", 0);
   }
 }
 function readSession<T>(key: string) {
@@ -285,7 +298,10 @@ export function getPaymentHistory(page = 1, perPage = 20, sort = "newest") {
   return authenticatedFetch<PaymentHistoryResponse>(`/payments/history?${params.toString()}`);
 }
 export function getPaymentReceipt(paymentId: string) {
-  return authenticatedFetch<PaymentReceiptResponse>(`/payments/history/${encodeURIComponent(paymentId)}/receipt`);
+  return authenticatedFetch<PaymentReceiptResponse>(
+    `/payments/history/${encodeURIComponent(paymentId)}/receipt`,
+    { timeoutMs: 45_000 },
+  );
 }
 export function subscribeToPlan(plan: string, interval = "month") {
   return authenticatedFetch<SubscriptionCheckoutResponse>(
@@ -331,12 +347,81 @@ export function upgradeSubscription(plan: string, interval: string, voucherCode?
 export function verifyPayment(reference: string) {
   return authenticatedFetch<UpgradeResponse>(`/payments/verify/${encodeURIComponent(reference)}`);
 }
+/** Sets httpOnly session cookies; the tokens are never returned to JS. */
 export function login(email: string, password: string) {
-  return apiFetch<LoginResponse>("/login", { method: "POST", body: JSON.stringify({ email, password }) });
+  return authFetch<{ ok: true }>("/api/auth/login", { email, password });
 }
 export function googleLogin(idToken: string) {
-  return apiFetch<LoginResponse>("/auth/google", { method: "POST", body: JSON.stringify({ id_token: idToken }) });
+  return authFetch<{ ok: true }>("/api/auth/google", { id_token: idToken });
 }
-export function logout(accessToken: string) {
-  return apiFetch<unknown>("/logout", { method: "POST", headers: { Authorization: `Bearer ${accessToken}` } });
+export function verifyEmailToken(token: string) {
+  return authFetch<{ ok: true; message: string }>(
+    "/api/auth/verify-email",
+    { token },
+  );
+}
+export function hasSession() {
+  return apiFetch<{ authenticated: boolean }>("/api/auth/session", {
+    credentials: "same-origin",
+  });
+}
+export function resetPassword(payload: {
+  mode: "link" | "code";
+  email: string;
+  token: string;
+  password: string;
+}) {
+  return authFetch<{ ok: true; message: string }>(
+    "/api/auth/reset-password",
+    payload,
+  );
+}
+export function logout() {
+  return authFetch<{ ok: true }>("/api/auth/logout");
+}
+
+// NOTIFICATIONS (dashboard bell)
+
+export type AppNotification = {
+  id: number;
+  type: string;
+  title: string;
+  body: string;
+  data: { screen?: string; reference?: string | null } | null;
+  read_at: string | null;
+  created_at: string;
+};
+
+export type NotificationList = {
+  items: AppNotification[];
+  total: number;
+  unread: number;
+  page: number;
+  per_page: number;
+};
+
+export function getNotifications(page = 1, perPage = 10) {
+  const params = new URLSearchParams({
+    page: String(page),
+    per_page: String(perPage),
+  });
+  return authenticatedFetch<NotificationList>(`/notifications?${params.toString()}`);
+}
+
+export function getUnreadNotificationCount() {
+  return authenticatedFetch<{ unread: number }>("/notifications/unread-count");
+}
+
+export function markNotificationRead(id: number) {
+  return authenticatedFetch<{ status: string; id: number }>(
+    `/notifications/${id}/read`,
+    { method: "POST" },
+  );
+}
+
+export function markAllNotificationsRead() {
+  return authenticatedFetch<{ status: string; updated: number }>(
+    "/notifications/read-all",
+    { method: "POST" },
+  );
 }

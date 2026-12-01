@@ -1,31 +1,14 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-
+/**
+ * The dashboard gate lives in `proxy.ts`, which redirects requests without a
+ * session cookie before the page renders. This component stays as a no-op
+ * wrapper so layouts keep a single place to add client-side checks later.
+ */
 export default function DashboardAuthGuard({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const [authorized, setAuthorized] = useState(false);
-
-  useEffect(() => {
-    const accessToken = localStorage.getItem("echostream_access_token");
-
-    if (!accessToken) {
-      router.replace(`/login?next=${encodeURIComponent(pathname)}`);
-      return;
-    }
-
-    setAuthorized(true);
-  }, [pathname, router]);
-
-  if (!authorized) {
-    return null;
-  }
-
   return <>{children}</>;
 }

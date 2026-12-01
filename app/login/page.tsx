@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { IonIcon } from "@ionic/react";
 import { checkmarkCircle, logoApple, logoGoogle, warning } from "ionicons/icons";
-import { ApiError, googleLogin, login } from "@/lib/api";
+import { ApiError, googleLogin, hasSession, login } from "@/lib/api";
 
 declare global {
   interface Window {
@@ -52,14 +52,15 @@ export default function LoginPage() {
   const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 
   useEffect(() => {
-    const accessToken = localStorage.getItem("echostream_access_token");
-
-    if (accessToken) {
-      router.replace("/dashboard");
-      return;
-    }
-
-    setCheckingAuth(false);
+    hasSession()
+      .then(({ authenticated }) => {
+        if (authenticated) {
+          router.replace("/dashboard");
+          return;
+        }
+        setCheckingAuth(false);
+      })
+      .catch(() => setCheckingAuth(false));
   }, [router]);
 
   useEffect(() => {
@@ -117,11 +118,7 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const tokens = await googleLogin(response.credential);
-
-      localStorage.setItem("echostream_access_token", tokens.access_token);
-      localStorage.setItem("echostream_refresh_token", tokens.refresh_token);
-      localStorage.setItem("echostream_token_type", tokens.token_type);
+      await googleLogin(response.credential);
 
       setSuccess("Login successful.");
       router.push("/dashboard");
@@ -163,11 +160,7 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const tokens = await login(normalizedEmail, password);
-
-      localStorage.setItem("echostream_access_token", tokens.access_token);
-      localStorage.setItem("echostream_refresh_token", tokens.refresh_token);
-      localStorage.setItem("echostream_token_type", tokens.token_type);
+      await login(normalizedEmail, password);
 
       setSuccess("Login successful.");
       router.push("/dashboard");

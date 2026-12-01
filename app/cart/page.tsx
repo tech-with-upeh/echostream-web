@@ -22,12 +22,22 @@ import {
   redeemCode,
   RedeemValidation,
 } from "@/lib/api";
+import { formatMinorUnits, formatUsd } from "@/lib/money";
+import { PLAN_PRICING } from "@/lib/pricing";
 import "../pricing/pricing.css";
 import "./cart.css";
 
 const PLANS = {
-  essential: { name: "Essential", monthly: 5, yearly: 60 },
-  pro: { name: "Pro", monthly: 10, yearly: 120 },
+  essential: {
+    name: "Essential",
+    monthly: PLAN_PRICING.essential.month,
+    yearly: PLAN_PRICING.essential.year,
+  },
+  pro: {
+    name: "Pro",
+    monthly: PLAN_PRICING.pro.month,
+    yearly: PLAN_PRICING.pro.year,
+  },
 } as const;
 
 const PLAN_RANK = { starter: 0, essential: 1, pro: 2 } as const;
@@ -35,7 +45,14 @@ const PLAN_RANK = { starter: 0, essential: 1, pro: 2 } as const;
 type Duration = "month" | "year";
 
 function money(value: number) {
-  return `$${Math.round(value).toLocaleString()}`;
+  // USD list prices, used for the advertised plan price.
+  return formatUsd(value);
+}
+
+function moneyIn(value: number, currency: string) {
+  // Quote and credit amounts come back in the provider's currency (NGN for
+  // Paystack), so they must be formatted in that currency, not as dollars.
+  return formatMinorUnits(Math.round(value * 100), currency);
 }
 
 function humanize(value: string | null | undefined) {
@@ -162,12 +179,30 @@ function CartPageContent() {
 
   const plan = PLANS[planKey];
   const listPrice = duration === "month" ? plan.monthly : plan.yearly;
-  const monthlyEquivalent = Math.round(plan.yearly / 12);
-  const annualSavings = plan.monthly * 12 - plan.yearly;
+  const monthlyEquivalent = Math.round((plan.yearly / 12) * 100) / 100;
+  const annualSavings = Math.round((plan.monthly * 12 - plan.yearly) * 100) / 100;
 
   const upgradeTotal = quote?.upgrade_amount ?? listPrice;
   const newCheckoutTotal = voucherQuote?.amount_due ?? listPrice;
   const checkoutTotal = isUpgrade ? upgradeTotal : newCheckoutTotal;
+  const quoteCurrency = (
+    quote?.currency ??
+    voucherQuote?.currency ??
+    "NGN"
+  ).toUpperCase();
+  const checkoutCurrency = isUpgrade || voucherQuote ? quoteCurrency : "USD";
+  const summarySubtotal = isUpgrade
+    ? quote?.new_plan_price ?? listPrice
+    : voucherQuote
+      ? voucherQuote.price
+      : listPrice;
+  const summaryCurrency = isUpgrade
+    ? quote
+      ? quoteCurrency
+      : "USD"
+    : voucherQuote
+      ? quoteCurrency
+      : "USD";
 
   const applyVoucher = async () => {
     const code = coupon.trim();
@@ -320,14 +355,14 @@ function CartPageContent() {
               <div className="cart-credit-box">
                 {loadingQuote
                   ? "Calculating your upgrade…"
-                  : <>Current subscription credit: <strong>{money(quote?.unused_value ?? 0)}</strong></>}
+                  : <>Current subscription credit: <strong>{moneyIn(quote?.unused_value ?? 0, quoteCurrency)}</strong></>}
               </div>
             )}
 
             {isNewSubscription && voucherQuote && (
               <div className="cart-credit-box">
-                Account credit available: <strong>{money(voucherQuote.credit_available)}</strong>
-                {voucherQuote.credit_applied > 0 && <> · Applied: <strong>{money(voucherQuote.credit_applied)}</strong></>}
+                Account credit available: <strong>{moneyIn(voucherQuote.credit_available, quoteCurrency)}</strong>
+                {voucherQuote.credit_applied > 0 && <> · Applied: <strong>{moneyIn(voucherQuote.credit_applied, quoteCurrency)}</strong></>}
               </div>
             )}
 
@@ -342,7 +377,7 @@ function CartPageContent() {
             <h2>Order summary</h2>
             <div className="summary-row">
               <span>{plan.name} Plan</span>
-              <strong>{money(listPrice)}</strong>
+              <strong>{moneyIn(summarySubtotal, summaryCurrency)}</strong>
             </div>
             <div className="summary-row">
               <span>{duration === "month" ? "1 month" : "12 months"}</span>
@@ -354,18 +389,18 @@ function CartPageContent() {
               <>
                 <div className="summary-row savings">
                   <span>Unused subscription credit</span>
-                  <strong>−{money(quote?.unused_value ?? 0)}</strong>
+                  <strong>−{moneyIn(quote?.unused_value ?? 0, quoteCurrency)}</strong>
                 </div>
                 {(quote?.account_credit_applied ?? 0) > 0 && (
                   <div className="summary-row savings">
                     <span>Account credit</span>
-                    <strong>−{money(quote?.account_credit_applied ?? 0)}</strong>
+                    <strong>−{moneyIn(quote?.account_credit_applied ?? 0, quoteCurrency)}</strong>
                   </div>
                 )}
                 {(quote?.voucher_credit_applied ?? 0) > 0 && (
                   <div className="summary-row savings">
                     <span>Voucher credit</span>
-                    <strong>−{money(quote?.voucher_credit_applied ?? 0)}</strong>
+                    <strong>−{moneyIn(quote?.voucher_credit_applied ?? 0, quoteCurrency)}</strong>
                   </div>
                 )}
               </>
@@ -374,7 +409,7 @@ function CartPageContent() {
             {!isUpgrade && (voucherQuote?.credit_applied ?? 0) > 0 && (
               <div className="summary-row savings">
                 <span>Account credit</span>
-                <strong>−{money(voucherQuote?.credit_applied ?? 0)}</strong>
+                <strong>−{moneyIn(voucherQuote?.credit_applied ?? 0, quoteCurrency)}</strong>
               </div>
             )}
 
@@ -387,8 +422,13 @@ function CartPageContent() {
 
             <div className="summary-total">
               <span>{isUpgrade ? "Pay now" : "Total"}</span>
-              <strong>{loadingQuote ? "…" : money(checkoutTotal)}</strong>
+              <strong>{loadingQuote ? "…" : moneyIn(checkoutTotal, checkoutCurrency)}</strong>
             </div>
+            {checkoutCurrency !== "USD" && (
+              <p className="billing-copy">
+                Charged in {checkoutCurrency} at the current exchange rate.
+              </p>
+            )}
 
             <button
               type="button"
@@ -422,7 +462,7 @@ function CartPageContent() {
             {voucher && (
               <p className="billing-copy">
                 {voucher.type === "voucher"
-                  ? `Voucher applied: ${money(voucher.credit)} credit.`
+                  ? `Voucher applied: ${moneyIn(voucher.credit, quoteCurrency)} credit.`
                   : `${voucher.plan ? voucher.plan[0].toUpperCase() + voucher.plan.slice(1) : "Subscription"} subscription code: ${voucher.duration_days} days.`}
               </p>
             )}

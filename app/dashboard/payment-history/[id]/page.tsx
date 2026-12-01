@@ -12,6 +12,7 @@ import {
 } from "ionicons/icons";
 import DashboardNavbar from "@/components/DashboardNavbar";
 import { getPaymentReceipt, type PaymentReceiptResponse } from "@/lib/api";
+import { formatMinorUnits } from "@/lib/money";
 import "../../dashboard-ui.css";
 import "../../dashboard.css";
 import "../payment-history.css";
@@ -47,19 +48,8 @@ const formatDateTime = (value: string | null) =>
         minute: "2-digit",
       })
     : "—";
-const formatAmount = (amount: number | null, currency: string) => {
-  const value =
-    amount === null
-      ? 0
-      : currency.toUpperCase() === "NGN"
-        ? amount
-        : amount;
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: currency.toUpperCase(),
-    minimumFractionDigits: 2,
-  }).format(value);
-};
+const formatAmount = (amountMinor: number | null, currency: string) =>
+  formatMinorUnits(amountMinor, currency, "en-NG");
 const humanize = (value: string | null) =>
   value
     ? value
@@ -186,7 +176,7 @@ export default function PaymentReceiptPage() {
           </header>
           <section className="receipt-total">
             <span>Total paid</span>
-            <strong>{formatAmount(payment.amount, payment.currency)}</strong>
+            <strong>{formatAmount(payment.amount_minor, payment.currency)}</strong>
             <small>{formatDateTime(payment.paid_at)}</small>
           </section>
           <section className="receipt-grid">

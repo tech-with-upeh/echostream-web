@@ -10,6 +10,8 @@ import {
   getSessionUser,
   CurrentUser,
 } from "@/lib/api";
+import { formatUsd } from "@/lib/money";
+import { PLAN_PRICING } from "@/lib/pricing";
 import "./pricing.css";
 
 type Plan = {
@@ -39,7 +41,7 @@ const PLANS: Plan[] = [
   },
   {
     name: "Essential",
-    price: "$5",
+    price: formatUsd(PLAN_PRICING.essential.month),
     description: "More control. More interaction. More ways to engage your audience.",
     features: [
       "Everything in Starter",
@@ -56,7 +58,7 @@ const PLANS: Plan[] = [
   },
   {
     name: "Pro",
-    price: "$10",
+    price: formatUsd(PLAN_PRICING.pro.month),
     description: "Your stream. Your voice. Your rules.",
     features: [
       "Everything in Essential",

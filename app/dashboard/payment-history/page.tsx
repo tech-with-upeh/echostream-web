@@ -16,6 +16,7 @@ import {
 } from "ionicons/icons";
 import DashboardNavbar from "@/components/DashboardNavbar";
 import { getPaymentHistory, type PaymentHistoryItem } from "@/lib/api";
+import { formatMinorUnits } from "@/lib/money";
 import "../dashboard-ui.css";
 import "../dashboard.css";
 import "./payment-history.css";
@@ -26,7 +27,8 @@ type PaymentStatus =
   | "Pending"
   | "Refund pending"
   | "Refunded"
-  | "Refund declined";
+  | "Refund declined"
+  | "Revoked";
 type Payment = {
   id: number;
   paymentId: string;
@@ -35,7 +37,7 @@ type Payment = {
   description: string;
   period: string;
   method: string;
-  amount: number;
+  amountMinor: number | null;
   currency: string;
   status: PaymentStatus;
 };
@@ -82,7 +84,7 @@ const humanize = (value: string | null | undefined) =>
         .replace(/\b\w/g, (letter) => letter.toUpperCase())
     : "Payment";
 const formatMethod = (item: PaymentHistoryItem) =>
-  `${humanize(item.billing_type)} · ${humanize(item.method || item.channel)}`;
+  `${humanize(item.billing_type)} · ${humanize(item.method)}`;
 const normalizeStatus = (status: string): PaymentStatus => {
   switch (status.toLowerCase().replaceAll("-", "_")) {
     case "success":
@@ -103,8 +105,11 @@ const normalizeStatus = (status: string): PaymentStatus => {
       return "Refund pending";
     case "refunded":
       return "Refunded";
+    case "revoked":
+      return "Revoked";
     case "refund_declined":
     case "refund declined":
+    case "refund_failed":
       return "Refund declined";
     default:
       return "Failed";
@@ -118,16 +123,12 @@ const toPayment = (item: PaymentHistoryItem): Payment => ({
   description: `${formatPlan(item.plan)} Plan`,
   period: formatPeriod(item),
   method: formatMethod(item),
-  amount: item.amount ?? 0,
+  amountMinor: item.amount_minor,
   currency: item.currency,
   status: normalizeStatus(item.status),
 });
-const formatAmount = (amount: number, currency: string) =>
-  new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: currency.toUpperCase(),
-    minimumFractionDigits: 2,
-  }).format(amount);
+const formatAmount = (amountMinor: number | null, currency: string) =>
+  formatMinorUnits(amountMinor, currency, "en-NG");
 const sortToApi: Record<string, string> = {
   paid: "status",
   newest: "newest",
@@ -288,7 +289,7 @@ export default function PaymentHistoryPage() {
                   </div>
                   <div className="payment-row-amount">
                     <strong>
-                      {formatAmount(payment.amount, payment.currency)}
+                      {formatAmount(payment.amountMinor, payment.currency)}
                     </strong>
                     <span
                       className={`payment-status payment-status-${payment.status.toLowerCase().replaceAll(" ", "-")}`}

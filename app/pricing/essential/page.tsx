@@ -4,6 +4,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { IonIcon } from "@ionic/react";
 import { arrowBackOutline, arrowForward, checkmark } from "ionicons/icons";
+import { formatUsd } from "@/lib/money";
+import { PLAN_PRICING } from "@/lib/pricing";
 import "../pricing.css";
 
 const FEATURES = [
@@ -27,7 +29,7 @@ export default function EssentialPlanPage() {
           <span className="pricing-badge plan-details-badge">BEST VALUE</span>
           <p className="plan-details-label">ECHOSTREAM PREMIUM</p>
           <h1>Essential</h1>
-          <div className="pricing-price"><strong>$9.99</strong><span>/mo</span></div>
+          <div className="pricing-price"><strong>{formatUsd(PLAN_PRICING.essential.month)}</strong><span>/mo</span></div>
           <p className="pricing-description">The definitive toolkit for professional creators and daily users.</p>
           <div className="pricing-divider" />
           <h2>Everything you need to stream better</h2>
