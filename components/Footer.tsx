@@ -1,4 +1,5 @@
 'use client'
+import Link from "next/link";
 import { logoFacebook, logoInstagram, logoTiktok, logoTwitter, sendOutline } from "ionicons/icons";
 import { IonIcon } from "@ionic/react";
 import "./Footer.css";
@@ -15,7 +16,14 @@ export default function Footer() {
           <div className="footer-contact"><span className="footer-label">Contact</span><a href="mailto:hello@echostream.app">hello@echostream.app</a><a href="tel:+2340000000000">+234 000 000 0000</a></div>
           <div className="footer-social"><span className="footer-label">Follow</span><div className="footer-social-links"><a href="#" aria-label="TikTok"><IonIcon icon={logoTiktok} /></a><a href="#" aria-label="Instagram"><IonIcon icon={logoInstagram} /></a><a href="#" aria-label="Twitter"><IonIcon icon={logoTwitter} /></a><a href="#" aria-label="Telegram"><IonIcon icon={sendOutline} /></a></div></div>
         </div>
-        <div className="footer-bottom"><span>© 2026 EchoStream. All rights reserved.</span></div>
+        <div className="footer-bottom">
+          <span>© 2026 EchoStream. All rights reserved.</span>
+          <span className="footer-legal">
+            <Link href="/privacy-policy">Privacy Policy</Link>
+            <span aria-hidden="true">·</span>
+            <Link href="/terms-of-service">Terms of Service</Link>
+          </span>
+        </div>
       </div>
     </footer>
   );

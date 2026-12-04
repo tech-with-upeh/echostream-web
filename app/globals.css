@@ -336,6 +336,20 @@ button {
   box-shadow: 0 10px 34px rgba(110, 231, 229, 0.08);
 }
 
+/* Android has not shipped yet: show the badge, but keep it inert. */
+.hero-download-button--soon {
+  background-color: transparent;
+  color: var(--muted);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: none;
+  cursor: default;
+  user-select: none;
+}
+
+.hero-download-button--soon:hover {
+  box-shadow: none;
+}
+
 
 
 

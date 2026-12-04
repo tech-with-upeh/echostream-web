@@ -247,7 +247,17 @@ export default function LoginPage() {
           </button>
         </div>
 
-        <p className="login-signup">Don&apos;t have an account? <Link href="/getmobile">Sign up</Link></p>
+        <p className="login-signup">
+          New to EchoStream? Create your account in the{" "}
+          <a
+            href="https://apps.apple.com/ng/app/echostreams/id6840813168"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            iOS app
+          </a>
+          .
+        </p>
       </div>
     </main>
   );

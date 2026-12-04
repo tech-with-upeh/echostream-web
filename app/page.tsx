@@ -294,7 +294,9 @@ export default function Home() {
               <div className="hero-downloads">
                 <a
                   className="hero-download-button"
-                  href="#app-store"
+                  href="https://apps.apple.com/ng/app/echostreams/id6840813168"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   aria-label="Download EchoStream on the App Store"
                 >
                   <IonIcon
@@ -306,10 +308,9 @@ export default function Home() {
                     Download on App Store
                   </span>
                 </a>
-                <a
-                  className="hero-download-button"
-                  href="#play-store"
-                  aria-label="Download EchoStream on the Play Store"
+                <span
+                  className="hero-download-button hero-download-button--soon"
+                  aria-label="EchoStream for Android is coming soon to the Play Store"
                 >
                   <IonIcon
                     icon={logoGooglePlaystore}
@@ -317,9 +318,9 @@ export default function Home() {
                     className="h-[21px] w-[21px] shrink-0"
                   />
                   <span className="whitespace-nowrap">
-                    Download on Play Store
+                    Play Store · Coming soon
                   </span>
-                </a>
+                </span>
               </div>
             </div>
           </div>
