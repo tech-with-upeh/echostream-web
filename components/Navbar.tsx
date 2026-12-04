@@ -13,7 +13,7 @@ export default function Navbar() {
     <header className="site-header">
       <nav className="navbar">
         <a className="logo" href="/" onClick={closeMenu}>
-          <img src="/logo.svg" alt="" aria-hidden="true" />
+          <img src="/logo.png" alt="" aria-hidden="true" />
           <span>EchoStream</span>
         </a>
         <div className={`nav-right ${mobileNavOpen ? " is-open" : ""}`}>

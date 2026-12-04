@@ -251,7 +251,7 @@ export default function DashboardNavbar() {
     <header className="dashboard-header">
       <nav className="dashboard-navbar" aria-label="Dashboard navigation">
         <Link href="/dashboard" className="dashboard-brand" aria-label="EchoStream dashboard">
-          <img src="/logo.svg" alt="" aria-hidden="true" />
+          <img src="/logo.png" alt="" aria-hidden="true" />
           <span>EchoStream</span>
         </Link>
 

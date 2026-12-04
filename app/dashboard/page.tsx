@@ -37,7 +37,7 @@ const settingGroups = [
       },
       {
         label: "Manage Subscription",
-        icon: "/logo.svg",
+        icon: "/logo.png",
         href: "/dashboard/subs-manage",
         paymentRelated: true,
       },
@@ -68,7 +68,7 @@ const settingGroups = [
   },
 ];
 function SettingIcon({ icon }: { icon: string }) {
-  return icon === "/logo.svg" ? (
+  return icon === "/logo.png" ? (
     <img
       className="dashboard-setting-logo"
       src={icon}
@@ -200,7 +200,7 @@ export default function DashboardPage() {
               </span>
             )}
             <div className="dashboard-plan-heading">
-              <img src="/logo.svg" alt="" aria-hidden="true" />
+              <img src="/logo.png" alt="" aria-hidden="true" />
               {user || subscription ? (
                 <h1>{plan}</h1>
               ) : (

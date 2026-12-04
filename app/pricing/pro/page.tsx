@@ -21,7 +21,7 @@ export default function ProPlanPage() {
       <section className="pricing-hero">
         <Link href="/pricing" className="plan-back"><IonIcon icon={arrowBackOutline} /> Back to plans</Link>
         <div className="pricing-brand">
-          <Image src="/logo.svg" alt="EchoStream" width={32} height={32} priority />
+          <Image src="/logo.png" alt="EchoStream" width={32} height={32} priority />
           <span>EchoStream AI</span>
         </div>
 

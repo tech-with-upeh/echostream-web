@@ -131,7 +131,7 @@ export default function SubscriptionManagePage() {
           <div className="subs-plan-top">
             <span className="subs-eyebrow">CURRENT PLAN</span>
             <div className="subs-plan-brand">
-              <img src="/logo.svg" alt="" aria-hidden="true" />
+              <img src="/logo.png" alt="" aria-hidden="true" />
               <div>
                 <h1>
                   {loading ? (

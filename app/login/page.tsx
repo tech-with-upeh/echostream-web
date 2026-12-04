@@ -185,7 +185,7 @@ export default function LoginPage() {
     <main className="login-page">
       <div className="login-card">
         <Link href="/" className="login-logo" aria-label="EchoStream home">
-          <img src="/logo.svg" alt="EchoStream" />
+          <img src="/logo.png" alt="EchoStream" />
         </Link>
 
         <div className="login-heading">

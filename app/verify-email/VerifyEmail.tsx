@@ -58,7 +58,7 @@ export default function VerifyEmailComponent() {
           className="login-logo"
           aria-label="EchoStream home"
         >
-          <img src="/logo.svg" alt="EchoStream" />
+          <img src="/logo.png" alt="EchoStream" />
         </a>
 
         <div className="login-heading">

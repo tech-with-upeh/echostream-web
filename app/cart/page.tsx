@@ -314,7 +314,7 @@ function CartPageContent() {
                 <h2>{plan.name}</h2>
                 <p className="cart-plan-label">EchoStream Plan</p>
               </div>
-              <Image src="/logo.svg" alt="EchoStream" width={48} height={48} />
+              <Image src="/logo.png" alt="EchoStream" width={48} height={48} />
             </div>
 
             <div className="duration-section">
